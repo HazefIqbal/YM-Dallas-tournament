@@ -1,0 +1,92 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/league-spartan';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* ------------------------------------------------------------ Brand tokens: edit these to rebrand. */
+:root {
+  --brand-blue: #0c5cbb;
+  --brand-navy: #181b41;
+
+  --page: #f4f6fa;
+  --surface: #ffffff;
+  --raised: #eaeef6;
+  --line: #d9dfec;
+  --ink: #181b41;
+  --muted: #59617f;
+  --accent: #0c5cbb;
+  --on-accent: #ffffff;
+  --accent-soft: #e2edfb;
+  --live: #c63d0f;
+  --live-soft: #fdebe3;
+  --danger: #b4232c;
+  --shadow: 0 1px 2px rgb(24 27 65 / 0.05), 0 6px 20px -8px rgb(24 27 65 / 0.12);
+  color-scheme: light;
+}
+[data-theme='dark'] {
+  --page: #0d0f26;
+  --surface: #171a3b;
+  --raised: #22274f;
+  --line: #2d3363;
+  --ink: #f3f5fc;
+  --muted: #a5adcf;
+  --accent: #7db4ff;
+  --on-accent: #0d0f26;
+  --accent-soft: #1d3363;
+  --live: #ff9166;
+  --live-soft: #44263a;
+  --danger: #ff8d92;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -10px rgb(0 0 0 / 0.5);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --font-display: 'League Spartan Variable', 'Figtree Variable', system-ui, sans-serif;
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-navy: var(--brand-navy);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-live: var(--live);
+  --color-live-soft: var(--live-soft);
+  --color-danger: var(--danger);
+  --shadow-card: var(--shadow);
+  --radius-card: 1.125rem;
+  --radius-control: 0.75rem;
+}
+
+@layer base {
+  * { border-color: var(--line); }
+  html { background: var(--page); -webkit-text-size-adjust: 100%; }
+  body { font-family: var(--font-sans); color: var(--ink); background: var(--page); -webkit-font-smoothing: antialiased; }
+  button, [role='button'], label:has(input[type='checkbox']), select { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  button { touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 650; letter-spacing: -0.015em; text-wrap: balance; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(8 10 30 / 0.55); }
+}
+
+/* The logo's own gradient. Used only for the masthead and the venue display. */
+@utility brand-band { background: linear-gradient(90deg, var(--brand-blue), var(--brand-navy)); color: #fff; }
+/* League Spartan sits high in its line box; nudge numerals to optical centre. */
+@utility score { font-family: var(--font-display); font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1; padding-top: 0.14em; }
+
+@keyframes live-pulse { 50% { opacity: 0.35; } }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+@keyframes score-pop { from { color: var(--live); transform: scale(1.25); } }
+.live-dot { animation: live-pulse 1.6s ease-in-out infinite; }
+dialog[open] { animation: sheet-in 0.22s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.score-pop { animation: score-pop 0.6s ease-out; display: inline-block; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
