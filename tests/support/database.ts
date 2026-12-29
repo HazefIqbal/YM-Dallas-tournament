@@ -3,8 +3,12 @@ import { PGlite } from '@electric-sql/pglite'
 
 const root = new URL('../../supabase/', import.meta.url)
 
+const dir = new URL('migrations/', root)
+export const migrationFiles = () => readdirSync(dir).sort()
+export const migrate = (db: PGlite, file: string) => db.exec(readFileSync(new URL(file, dir), 'utf8'))
+
 /** Real Postgres (WASM) with the parts of Supabase that our migrations rely on. */
-export async function createDatabase({ seed = false } = {}): Promise<PGlite> {
+export async function createDatabase({ seed = false, migrations = Infinity } = {}): Promise<PGlite> {
   const db = new PGlite()
   await db.exec(`
     create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -18,8 +22,7 @@ export async function createDatabase({ seed = false } = {}): Promise<PGlite> {
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     create publication supabase_realtime;
   `)
-  const dir = new URL('migrations/', root)
-  for (const file of readdirSync(dir).sort()) await db.exec(readFileSync(new URL(file, dir), 'utf8'))
+  for (const file of migrationFiles().slice(0, migrations)) await migrate(db, file)
   if (seed) await db.exec(readFileSync(new URL('seed.sql', root), 'utf8'))
   return db
 }

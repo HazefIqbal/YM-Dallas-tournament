@@ -51,8 +51,15 @@ export const matchStatusName = { scheduled: 'Scheduled', in_progress: 'In progre
 
 export const teamsById = (teams: Team[]) => new Map(teams.map((t) => [t.id, t]))
 
-/** Live games first, then upcoming in play order. */
+/** Live games first, then upcoming by scheduled time, then play order. */
 export const byUrgency = (a: Match, b: Match) =>
-  Number(b.status === 'in_progress') - Number(a.status === 'in_progress') || a.number - b.number
+  Number(b.status === 'in_progress') - Number(a.status === 'in_progress') ||
+  (a.scheduledAt ? Date.parse(a.scheduledAt) : Infinity) - (b.scheduledAt ? Date.parse(b.scheduledAt) : Infinity) || a.number - b.number
+
+export function duration(minutes: number) {
+  const h = Math.floor(minutes / 60)
+  const m = Math.round(minutes % 60)
+  return [h && `${h} hr`, (m || !h) && `${m} min`].filter(Boolean).join(' ')
+}
 
 export const tournamentUrl = (slug: string) => `${location.origin}${location.pathname}#/t/${slug}`

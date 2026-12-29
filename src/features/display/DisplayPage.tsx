@@ -1,7 +1,7 @@
 import { Maximize, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import type { BracketView } from '@/engine'
+import { isKnockout, type BracketView } from '@/engine'
 import { Champion } from '@/components/Champion'
 import { Logo } from '@/components/Logo'
 import { TeamLines } from '@/components/MatchRow'
@@ -11,6 +11,7 @@ import { MatchStatusLabel } from '@/components/Status'
 import { Empty, IconButton, Loading } from '@/components/ui'
 import { Updated } from '@/components/Updated'
 import { BracketCanvas, useBracketLayout } from '@/features/bracket/Bracket'
+import { GroupTables } from '@/features/bracket/Groups'
 import { getTournament } from '@/lib/api'
 import { byUrgency, teamsById, tournamentUrl } from '@/lib/format'
 import { useLive } from '@/lib/live'
@@ -34,7 +35,8 @@ function useWakeLock() {
 }
 
 function FittedBracket({ data }: { data: TournamentData }) {
-  const double = data.tournament.format === 'double'
+  const matches = useMemo(() => data.matches.filter(isKnockout), [data.matches])
+  const double = matches.some((m) => m.bracket === 'L')
   const rotate = double && data.teams.length > 6
   const [index, setIndex] = useState(0)
   const views: BracketView[] = rotate ? ['winners', 'losers', 'finals'] : ['all']
@@ -44,7 +46,7 @@ function FittedBracket({ data }: { data: TournamentData }) {
     const id = setInterval(() => setIndex((i) => i + 1), ROTATE_MS)
     return () => clearInterval(id)
   }, [rotate])
-  const layout = useBracketLayout(data.matches, view)
+  const layout = useBracketLayout(matches, view)
   const box = useRef<HTMLDivElement>(null)
   const [area, setArea] = useState({ width: 0, height: 0 })
   useEffect(() => {
@@ -55,7 +57,7 @@ function FittedBracket({ data }: { data: TournamentData }) {
   const scale = Math.min(area.width / layout.width, area.height / layout.height, 2)
   return (
     <div ref={box} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-      {scale > 0 && <div className="absolute top-1/2 left-1/2" style={{ width: layout.width, height: layout.height, transform: `translate(-50%, -50%) scale(${scale})` }}><BracketCanvas matches={data.matches} teams={data.teams} view={view} /></div>}
+      {scale > 0 && <div className="absolute top-1/2 left-1/2" style={{ width: layout.width, height: layout.height, transform: `translate(-50%, -50%) scale(${scale})` }}><BracketCanvas matches={matches} teams={data.teams} view={view} /></div>}
     </div>
   )
 }
@@ -81,7 +83,7 @@ export function DisplayPage() {
       </header>
       {data === undefined ? <Loading label={error ?? 'Loading bracket'} /> : !data?.matches.length ? <Empty title="The bracket has not been drawn yet">This screen updates by itself.</Empty> : (
         <div className="flex min-h-0 flex-1 gap-8 p-6">
-          <FittedBracket data={data} />
+          {data.matches.some(isKnockout) ? <FittedBracket data={data} /> : <div className="min-h-0 min-w-0 flex-1 overflow-y-auto"><GroupTables data={data} /></div>}
           <aside className="hidden w-80 shrink-0 flex-col gap-4 overflow-hidden md:flex xl:w-96">
             {data.tournament.champion && <div className="rounded-card border bg-surface px-4 py-6"><Champion team={data.tournament.champion} /></div>}
             {focus.map((m) => (

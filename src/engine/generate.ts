@@ -146,7 +146,7 @@ function playOrder(drafts: Draft[]): Map<string, number> {
     levels.set(key, value)
     return value
   }
-  const rank: Record<BracketKind, number> = { W: 0, L: 1, T: 2, F: 3 }
+  const rank: Record<BracketKind, number> = { G: 0, P: 0, W: 0, L: 1, T: 2, F: 3 }
   const sorted = [...drafts].sort(
     (x, y) =>
       level(x.key) - level(y.key) || rank[x.bracket] - rank[y.bracket] ||

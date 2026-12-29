@@ -1,9 +1,12 @@
+import { groupOf } from './groups.ts'
 import type { BracketNode, Slot } from './types.ts'
 
 const isDouble = (matches: BracketNode[]) => matches.some((m) => m.bracket === 'L')
 
 export function roundName(match: BracketNode, all: BracketNode[]): string {
   const double = isDouble(all)
+  if (match.bracket === 'G') return `Group ${groupOf(match)}`
+  if (match.bracket === 'P') return 'Earlier round'
   if (match.bracket === 'T') return 'Third place'
   if (match.bracket === 'F') {
     if (!double) return 'Final'

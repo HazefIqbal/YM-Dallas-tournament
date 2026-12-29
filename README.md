@@ -26,7 +26,7 @@ This runs the real database code in memory. Everything resets when you stop it.
 ## Set up Supabase (once)
 
 1. Create a project at [supabase.com](https://supabase.com).
-2. Open **SQL Editor**, paste all of [`supabase/migrations/20261226000000_init.sql`](supabase/migrations/20261226000000_init.sql) and run it.
+2. Open **SQL Editor**, paste all of [`supabase/migrations/20261226000000_init.sql`](supabase/migrations/20261226000000_init.sql) and run it. Then do the same with every newer file in [`supabase/migrations`](supabase/migrations), in order.
 3. Do the same with [`supabase/seed.sql`](supabase/seed.sql). It creates NYE Bash with soccer and basketball, both double elimination and unpublished.
 4. Under **Authentication > Sign In / Providers**, turn off new user sign-ups. Accounts without a role can't change anything, but there is no reason to allow them.
 5. Under **Authentication > Users**, choose **Add user** and create your account with a strong password. Tick **Auto confirm**.
@@ -78,6 +78,10 @@ If someone forgets their password, set a new one in Supabase under **Authenticat
 
 **Ties:** a tied game can't finish until you enter penalties (soccer), add overtime points, or choose the winner. For a no-show, start the game, leave it 0-0 and choose the winner.
 
+**Group stage:** under **Settings > Format**, choose **Groups, then playoffs** and set the number of groups and the games per team. The **Bracket** tab shows how long it all takes before you save. Group games can end in a draw. When the groups finish, or when time is short, choose **Set up playoffs**: finished games count, and unplayed group games are dropped.
+
+**Changing things part-way:** the **Bracket** tab lets owners change who plays in a game that has not started, add or remove group games, and **Redraw remaining games** as a shorter single-elimination bracket. Finished results are kept. Fill in the schedule again after redrawing.
+
 **Practice:** choose **Create demo** at the bottom of the admin home page.
 
 ## Next event
@@ -102,7 +106,7 @@ npm run typecheck
 ### Where things are
 
 ```
-src/engine/       Bracket generation, layout, scheduling. No UI or network code.
+src/engine/       Bracket and group generation, standings, layout, scheduling. No UI or network code.
 src/features/     public pages, bracket, admin portal, venue display
 src/components/   shared interface parts
 src/lib/          Supabase client, API calls, live updates
@@ -115,6 +119,7 @@ tests/            engine, database and browser tests
 
 - The browser can only read tables. Every change goes through a database function that checks the person's role.
 - The app builds a bracket, and the database checks it before storing it.
+- `redraw_bracket` replaces only unplayed games, and refuses if a game is live or a result came in after the page loaded.
 - `score_match` saves the score, moves teams on, updates the tournament and writes the log in one transaction.
 - Every match has a version number. A save based on an old version is refused, so two people can't overwrite each other.
 - Any change touches the tournament's row, and Realtime tells open pages to reload. Pages also check every 60 seconds, or every 10 if the live connection drops.

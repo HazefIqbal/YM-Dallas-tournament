@@ -17,7 +17,8 @@ function SettingsForm({ initial, events, locked, hasBracket, submitLabel, onDirt
   const { busy, error, run } = useAction()
   const { confirm } = useFeedback()
   const set = (patch: Partial<TournamentSettings>) => { setS({ ...s, ...patch }); onDirty?.() }
-  const redraws = hasBracket && (s.format !== initial.format || s.third_place !== initial.third_place || s.bracket_reset !== initial.bracket_reset)
+  const redraws = hasBracket && (s.format !== initial.format || s.third_place !== initial.third_place || s.bracket_reset !== initial.bracket_reset
+    || (s.format === 'groups' && (s.group_count !== initial.group_count || s.group_games !== initial.group_games)))
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (redraws && !(await confirm({ title: 'Change the format?', body: 'The current bracket and its schedule will be removed so a new one can be built. No games have been played.', confirm: 'Change format' }))) return
@@ -35,10 +36,17 @@ function SettingsForm({ initial, events, locked, hasBracket, submitLabel, onDirt
       </Card>
       <Card className="p-5 sm:p-6">
         <h2 className="text-xl">Format</h2>
-        {locked && <p className="mt-1 text-muted">Games have started, so the format is locked. Delete the bracket first to change it.</p>}
+        {locked && <p className="mt-1 text-muted">Games have started, so the format is locked. To change the games that are left, use the Bracket tab. To start over with another format, delete the bracket first.</p>}
         <fieldset disabled={locked} className="mt-4 space-y-2">
-          <Field label="Elimination">{(id) => <Select id={id} className="sm:max-w-xs" value={s.format} onChange={(e) => set({ format: e.target.value as TournamentSettings['format'] })}><option value="single">Single: one loss and out</option><option value="double">Double: two losses and out</option></Select>}</Field>
-          {s.format === 'single'
+          <Field label="Type">{(id) => <Select id={id} className="sm:max-w-xs" value={s.format} onChange={(e) => set({ format: e.target.value as TournamentSettings['format'] })}><option value="single">Single: one loss and out</option><option value="double">Double: two losses and out</option><option value="groups">Groups, then playoffs</option></Select>}</Field>
+          {s.format === 'groups' && (
+            <div className="grid gap-4 pt-2 sm:grid-cols-3">
+              <Field label="Groups" hint="Each needs two or more teams.">{(id) => <Input id={id} type="number" required min={1} max={16} value={s.group_count} onChange={(e) => set({ group_count: Number(e.target.value) })} />}</Field>
+              <Field label="Group games per team" hint="The limit for each team. In an odd-sized group, one team may play one more or fewer.">{(id) => <Input id={id} type="number" required min={1} max={15} value={s.group_games} onChange={(e) => set({ group_games: Number(e.target.value) })} />}</Field>
+              <Field label="Teams in the playoffs" hint="You can change this when you draw them.">{(id) => <Input id={id} type="number" required min={2} max={64} value={s.playoff_teams} onChange={(e) => set({ playoff_teams: Number(e.target.value) })} />}</Field>
+            </div>
+          )}
+          {s.format !== 'double'
             ? <Checkbox label="Third-place game" hint="The two semifinal losers play each other. Needs four or more teams." checked={s.third_place} onChange={(e) => set({ third_place: e.target.checked })} />
             : <Checkbox label="Deciding final" hint="If the winners' bracket champion loses the grand final, both teams have one loss and play once more." checked={s.bracket_reset} onChange={(e) => set({ bracket_reset: e.target.checked })} />}
         </fieldset>
@@ -59,6 +67,7 @@ function SettingsForm({ initial, events, locked, hasBracket, submitLabel, onDirt
 const pickSettings = (t: Tournament): TournamentSettings => ({
   event_id: t.event_id, slug: t.slug, name: t.name, sport: t.sport, starts_at: t.starts_at, location: t.location, courts: t.courts,
   match_minutes: t.match_minutes, rest_minutes: t.rest_minutes, format: t.format, third_place: t.third_place, bracket_reset: t.bracket_reset,
+  group_count: t.group_count ?? 2, group_games: t.group_games ?? 3, playoff_teams: t.playoff_teams ?? 4,
 })
 
 export function NewTournament() {
@@ -71,7 +80,7 @@ export function NewTournament() {
     <>
       <h1 className="mb-5 text-3xl">New tournament</h1>
       <SettingsForm events={data.events} submitLabel="Create tournament"
-        initial={{ event_id: event.id, slug: '', name: '', sport: 'basketball', starts_at: null, location: '', courts: [], match_minutes: 20, rest_minutes: 5, format: 'single', third_place: false, bracket_reset: true }}
+        initial={{ event_id: event.id, slug: '', name: '', sport: 'basketball', starts_at: null, location: '', courts: [], match_minutes: 20, rest_minutes: 5, format: 'single', third_place: false, bracket_reset: true, group_count: 2, group_games: 3, playoff_teams: 4 }}
         onSave={async (s) => navigate(`/admin/t/${await saveTournament(null, s)}?tab=teams`)} />
     </>
   )

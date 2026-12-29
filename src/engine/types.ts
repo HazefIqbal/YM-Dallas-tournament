@@ -1,11 +1,16 @@
-export type Format = 'single' | 'double'
+export type KnockoutFormat = 'single' | 'double'
+/** 'groups' is a group stage followed by a single-elimination playoff. */
+export type Format = KnockoutFormat | 'groups'
 export type Slot = 'a' | 'b'
-/** W = main / winners' bracket, L = losers' bracket, T = third place, F = final(s) */
-export type BracketKind = 'W' | 'L' | 'T' | 'F'
+/**
+ * W = main / winners' bracket, L = losers' bracket, T = third place, F = final(s),
+ * G = group game, P = finished game kept from a bracket that was redrawn part-way
+ */
+export type BracketKind = 'W' | 'L' | 'T' | 'F' | 'G' | 'P'
 export type MatchStatus = 'scheduled' | 'in_progress' | 'completed' | 'skipped'
 
 export interface BracketOptions {
-  format: Format
+  format: KnockoutFormat
   thirdPlace: boolean
   /** Double elimination only: play a second final if the losers' bracket team wins the first. */
   bracketReset: boolean

@@ -8,7 +8,7 @@ import { TournamentPill } from '@/components/Status'
 import { Button, buttonClass, Card, Empty, Loading, Notice } from '@/components/ui'
 import { Updated } from '@/components/Updated'
 import { getFeatured } from '@/lib/api'
-import { calendarDate, dayAndTime, sportName, teamsById } from '@/lib/format'
+import { byUrgency, calendarDate, dayAndTime, sportName, teamsById } from '@/lib/format'
 import { useLive } from '@/lib/live'
 import type { EventInfo, TournamentData } from '@/lib/types'
 
@@ -61,7 +61,7 @@ export function HomePage() {
   if (!event) return <Shell><Empty title="No events yet">Tournaments will appear here once organizers publish them.</Empty></Shell>
   const live = tournaments.flatMap((d) => d.matches.filter((m) => m.status === 'in_progress').map((m) => ({ d, m })))
   const next = tournaments.flatMap((d) =>
-    d.matches.filter((m) => m.status === 'scheduled' && m.teamA && m.teamB).slice(0, 2).map((m) => ({ d, m })))
+    d.matches.filter((m) => m.status === 'scheduled' && m.teamA && m.teamB).sort(byUrgency).slice(0, 2).map((m) => ({ d, m })))
   const latest = tournaments.map((d) => d.tournament.updated_at).sort().at(-1) ?? null
   const section = (title: string, items: typeof live, link?: boolean) => items.length > 0 && (
     <section className="mt-10">

@@ -24,7 +24,7 @@ test('owners can manage tournaments, events and people', async ({ browser }) => 
   await tab(page, 'Settings')
   await expect(page.getByText('Leave without saving?')).toBeVisible()
   await confirm(page, 'Leave')
-  await page.getByLabel('Elimination').selectOption('double')
+  await page.getByLabel('Type').selectOption('double')
   await page.getByRole('button', { name: 'Save settings' }).click()
   await expect(page.getByText('Settings saved')).toBeVisible()
   await page.getByRole('button', { name: 'Delete tournament' }).click()

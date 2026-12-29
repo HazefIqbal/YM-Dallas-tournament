@@ -16,7 +16,7 @@ export function matchesCsv({ matches, teams }: TournamentData): string {
     m.teamA ? names.get(m.teamA)!.name : slotSource(m, 'a', matches), m.scoreA,
     m.teamB ? names.get(m.teamB)!.name : slotSource(m, 'b', matches), m.scoreB,
     m.tiebreakA !== null ? `${m.tiebreakA}-${m.tiebreakB}` : '',
-    matchStatusName[m.status], m.winnerId ? names.get(m.winnerId)!.name : '',
+    matchStatusName[m.status], m.winnerId ? names.get(m.winnerId)!.name : m.status === 'completed' ? 'Draw' : '',
   ])
   const header = ['Match', 'Round', 'Time', 'Location', 'Team A', 'Score A', 'Team B', 'Score B', 'Tiebreaker', 'Status', 'Winner']
   return [header, ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n')

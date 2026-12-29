@@ -1,4 +1,4 @@
-import { generateBracket, type BracketMatch, type MatchStatus, type Slot } from '@/engine'
+import { generateBracket, generateGroups, MIN_TEAMS, type BracketMatch, type MatchStatus, type Slot } from '@/engine'
 import { supabase } from './supabase'
 import type {
   AffectedMatch, AuditEntry, EventInfo, Listing, Match, Person, Role, Team, Tournament, TournamentData, TournamentSettings,
@@ -59,13 +59,21 @@ export const setFlags = (id: string, flags: { published?: boolean; archived?: bo
 export const deleteTournament = (id: string) => rpc<void>('delete_tournament', { p_id: id })
 export const setAdminRole = (email: string, role: Role | null) => rpc<void>('set_admin_role', { p_email: email, p_role: role })
 
-export type TeamDraft = Omit<Team, 'id' | 'seed'> & { id: string | null }
+export type TeamDraft = Omit<Team, 'id' | 'seed' | 'group_label'> & { id: string | null }
 export const saveTeams = (t: Tournament, teams: TeamDraft[]) =>
   rpc<void>('save_teams', { p_tournament_id: t.id, p_setup_version: t.setup_version, p_teams: teams })
 export const saveBracket = (t: Tournament, matches: BracketMatch[]) =>
   rpc<void>('save_bracket', { p_tournament_id: t.id, p_setup_version: t.setup_version, p_matches: matches })
 export const clearBracket = (t: Tournament) =>
   rpc<void>('clear_bracket', { p_tournament_id: t.id, p_setup_version: t.setup_version })
+/** Keep finished games and replace everything else with this new bracket. */
+export const redrawBracket = (t: Tournament, completed: number, matches: BracketMatch[]) =>
+  rpc<void>('redraw_bracket', { p_tournament_id: t.id, p_setup_version: t.setup_version, p_completed: completed, p_matches: matches })
+export const changeMatchTeam = (m: Match, slot: Slot, teamId: string) =>
+  rpc<void>('change_match_team', { p_match_id: m.id, p_version: m.version, p_slot: slot, p_team_id: teamId })
+export const addGroupGame = (t: Tournament, a: string, b: string) =>
+  rpc<void>('add_group_game', { p_tournament_id: t.id, p_team_a: a, p_team_b: b })
+export const removeGroupGame = (m: Match) => rpc<void>('remove_group_game', { p_match_id: m.id, p_version: m.version })
 export const saveSchedule = (id: string, items: { id: string; scheduled_at: string | null; location: string }[]) =>
   rpc<void>('save_schedule', { p_tournament_id: id, p_items: items })
 
@@ -91,9 +99,14 @@ export async function scoreMatch(u: ScoreUpdate): Promise<ScoreResult> {
   return r.ok ? { ok: true, match: toMatch(r.match) } : r
 }
 
-/** Build the bracket for a tournament's saved teams and settings. */
-export const buildBracket = ({ tournament: t, teams }: Pick<TournamentData, 'tournament' | 'teams'>) =>
-  generateBracket(teams.map((x) => x.id), { format: t.format, thirdPlace: t.third_place, bracketReset: t.bracket_reset })
+export const minTeams = (t: Tournament) => (t.format === 'groups' ? t.group_count * 2 : MIN_TEAMS[t.format])
+/** Build the bracket or group stage for a tournament's saved teams and settings. */
+export function buildBracket({ tournament: t, teams }: Pick<TournamentData, 'tournament' | 'teams'>) {
+  const ids = teams.map((x) => x.id)
+  return t.format === 'groups'
+    ? generateGroups(ids, { groups: t.group_count, gamesPerTeam: t.group_games })
+    : generateBracket(ids, { format: t.format, thirdPlace: t.third_place, bracketReset: t.bracket_reset })
+}
 
 /** Give an unsaved bracket the same shape as stored matches so it can be previewed. */
 export const asPreview = (matches: BracketMatch[]): Match[] =>
@@ -110,6 +123,7 @@ export async function resetDemo(listing: Listing): Promise<string> {
     event_id: eventId, slug: 'demo', name: 'Demo tournament', sport: 'basketball', starts_at: null, location: '',
     courts: ['Half court A', 'Half court B'], match_minutes: 20, rest_minutes: 5,
     format: 'double', third_place: false, bracket_reset: true, is_demo: true,
+    group_count: 2, group_games: 3, playoff_teams: 4,
   })
   const names = ['Falcons', 'Lions', 'Wolves', 'Comets', 'Knights', 'Hawks', 'Titans']
   const created = await getTournament(id)

@@ -15,7 +15,12 @@ export function ScheduleTab({ data, reload, setDirty }: TabProps) {
   const teams = teamsById(data.teams)
   const [slots, setSlots] = useState<Slots>({})
   const [changed, setChanged] = useState(false)
-  const [start, setStart] = useState(() => toInput(t.starts_at) || (event?.event_date ? `${event.event_date}T18:00` : ''))
+  const [start, setStart] = useState(() => {
+    // Part-way through, the games that are left can't start in the past.
+    const soon = new Date(Math.ceil(Date.now() / 300_000) * 300_000).toISOString()
+    if (matches.some((m) => m.status === 'completed') && (!t.starts_at || t.starts_at < soon)) return toInput(soon)
+    return toInput(t.starts_at) || (event?.event_date ? `${event.event_date}T18:00` : '')
+  })
   const [length, setLength] = useState(String(t.match_minutes))
   const [rest, setRest] = useState(String(t.rest_minutes))
   const { busy, error, setError, run } = useAction()

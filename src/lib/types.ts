@@ -25,6 +25,11 @@ export interface TournamentSettings {
   format: Format
   third_place: boolean
   bracket_reset: boolean
+  group_count: number
+  /** The most group games each team plays. */
+  group_games: number
+  /** How many teams are planned to reach the playoffs. */
+  playoff_teams: number
 }
 export interface Tournament extends TournamentSettings {
   id: string
@@ -48,6 +53,7 @@ export interface Team {
   seed: number
   color: string | null
   logo: string | null
+  group_label?: string | null
 }
 export interface Match {
   id: string
@@ -97,7 +103,7 @@ export interface AuditEntry {
   match_number: number | null
   action: string
   before: MatchSnapshot | null
-  after: MatchSnapshot | null
+  after: MatchSnapshot | { note: string } | null
   actor_email: string
   created_at: string
 }

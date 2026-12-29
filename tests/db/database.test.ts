@@ -88,6 +88,9 @@ describe('access control', () => {
       ['save_bracket', { p_tournament_id: id, p_setup_version: 1, p_matches: [] }],
       ['clear_bracket', { p_tournament_id: id, p_setup_version: 1 }],
       ['set_tournament_flags', { p_id: id, p_published: true, p_archived: null }],
+      ['redraw_bracket', { p_tournament_id: id, p_setup_version: 1, p_completed: 0, p_matches: [] }],
+      ['change_match_team', { p_match_id: m.id, p_version: 1, p_slot: 'a', p_team_id: nil }],
+      ['add_group_game', { p_tournament_id: id, p_team_a: nil, p_team_b: nil }], ['remove_group_game', { p_match_id: m.id, p_version: 1 }],
       ['delete_tournament', { p_id: id }], ['set_admin_role', { p_email: 'outsider@test.dev', p_role: 'owner' }],
     ]
     const staff: [string, object][] = [

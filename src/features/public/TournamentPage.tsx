@@ -8,7 +8,7 @@ import { TournamentPill } from '@/components/Status'
 import { TeamBadge } from '@/components/TeamBadge'
 import { Button, buttonClass, Card, Empty, Loading, Notice, Tabs } from '@/components/ui'
 import { Updated } from '@/components/Updated'
-import { BracketExplorer } from '@/features/bracket/Bracket'
+import { GamesView } from '@/features/bracket/Groups'
 import { MatchList } from '@/features/bracket/MatchList'
 import { getTournament } from '@/lib/api'
 import { downloadCsv } from '@/lib/export'
@@ -54,30 +54,32 @@ export function TournamentPage() {
       {t.champion && <Card className="mt-6 px-4 py-8"><Champion team={t.champion} large /></Card>}
       <div className="my-6 sm:max-w-sm">
         <Tabs label="View" value={view} onChange={(v) => setParams(v === 'bracket' ? {} : { view: v }, { replace: true })}
-          items={[{ id: 'bracket', label: 'Bracket' }, { id: 'matches', label: 'Matches' }, { id: 'teams', label: 'Teams' }]} />
+          items={[{ id: 'bracket', label: t.format === 'groups' ? 'Standings' : 'Bracket' }, { id: 'matches', label: 'Matches' }, { id: 'teams', label: 'Teams' }]} />
       </div>
       {view === 'teams' ? <TeamList data={data} />
         : data.matches.length === 0 ? <Card><Empty title="The bracket has not been drawn yet">Check back soon. This page updates by itself.</Empty></Card>
-          : view === 'matches' ? <MatchList data={data} /> : <BracketExplorer matches={data.matches} teams={data.teams} />}
+          : view === 'matches' ? <MatchList data={data} /> : <GamesView data={data} />}
     </Shell>
   )
 }
 
 function TeamList({ data: { teams, matches, tournament } }: { data: TournamentData }) {
   if (!teams.length) return <Card><Empty title="No teams yet">Registered teams will be listed here.</Empty></Card>
+  const draws = matches.some((m) => m.status === 'completed' && m.winnerId === null)
   return (
     <Card className="overflow-x-auto">
       <table className="w-full text-left">
-        <thead className="text-sm text-muted"><tr><th className="px-4 py-3 font-semibold">Seed</th><th className="px-2 py-3 font-semibold">Team</th><th className="px-3 py-3 text-right font-semibold">Won</th><th className="px-4 py-3 text-right font-semibold">Lost</th></tr></thead>
+        <thead className="text-sm text-muted"><tr><th className="px-4 py-3 font-semibold">Seed</th><th className="px-2 py-3 font-semibold">Team</th><th className="px-3 py-3 text-right font-semibold">Won</th><th className="px-4 py-3 text-right font-semibold">Lost</th>{draws && <th className="px-4 py-3 text-right font-semibold">Drawn</th>}</tr></thead>
         <tbody>
           {teams.map((team) => {
             const played = matches.filter((m) => m.status === 'completed' && (m.teamA === team.id || m.teamB === team.id))
             const won = played.filter((m) => m.winnerId === team.id).length
+            const drawn = played.filter((m) => m.winnerId === null).length
             return (
               <tr key={team.id} className="border-t">
                 <td className="px-4 py-3 text-muted tabular-nums">{team.seed}</td>
                 <td className="px-2 py-3"><span className="flex items-center gap-2.5 font-semibold"><TeamBadge team={team} />{team.name}{tournament.champion_id === team.id && <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-sm text-accent">Champion</span>}</span></td>
-                <td className="px-3 py-3 text-right tabular-nums">{won}</td><td className="px-4 py-3 text-right tabular-nums">{played.length - won}</td>
+                <td className="px-3 py-3 text-right tabular-nums">{won}</td><td className="px-4 py-3 text-right tabular-nums">{played.length - won - drawn}</td>{draws && <td className="px-4 py-3 text-right tabular-nums">{drawn}</td>}
               </tr>
             )
           })}

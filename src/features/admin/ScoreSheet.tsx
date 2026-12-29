@@ -1,6 +1,6 @@
 import { Check, Minus, Plus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { decideWinner, roundName, type Slot } from '@/engine'
+import { decideWinner, isKnockout, roundName, type Slot } from '@/engine'
 import { TeamBadge } from '@/components/TeamBadge'
 import { Button, cx, IconButton, Notice, Sheet, useFeedback } from '@/components/ui'
 import { ApiError, messageOf, scoreMatch, type ScoreUpdate } from '@/lib/api'
@@ -9,7 +9,7 @@ import type { AffectedMatch, Match, Team, TournamentData } from '@/lib/types'
 interface Draft { a: number; b: number; tieA: number | null; tieB: number | null; designated: Slot | null }
 const draftOf = (m: Match): Draft => ({
   a: m.scoreA ?? 0, b: m.scoreB ?? 0, tieA: m.tiebreakA, tieB: m.tiebreakB,
-  designated: m.status === 'completed' && m.scoreA === m.scoreB && m.tiebreakA === null ? (m.winnerId === m.teamA ? 'a' : 'b') : null,
+  designated: m.winnerId && m.scoreA === m.scoreB && m.tiebreakA === null ? (m.winnerId === m.teamA ? 'a' : 'b') : null,
 })
 const clamp = (n: number) => Math.min(999, Math.max(0, Math.trunc(n) || 0))
 
@@ -156,6 +156,9 @@ export function ScoreSheet({ match, data, reload, onClose }: { match: Match; dat
   const done = current.status === 'completed'
   const tied = draft.a === draft.b
   const winner = decideWinner({ scoreA: draft.a, scoreB: draft.b, tiebreakA: draft.tieA, tiebreakB: draft.tieB, designated: draft.designated })
+  // Group games can end level; every other game needs a winner.
+  const draw = tied && current.bracket === 'G'
+  const playoffsDrawn = current.bracket === 'G' && data.matches.some(isKnockout)
   const busy = state === 'saving'
   const winnerName = winner ? (winner === 'a' ? a.name : b.name) : null
 
@@ -176,9 +179,9 @@ export function ScoreSheet({ match, data, reload, onClose }: { match: Match; dat
           </div>
           <p role="status" className="mt-3 min-h-5 text-center text-sm text-muted">
             {live && !error && (busy ? 'Saving…' : state === 'saved' ? <span className="inline-flex items-center gap-1"><Check className="size-4" aria-hidden />Saved</span> : 'Each tap saves automatically')}
-            {done && 'This game is final. Changes here are corrections.'}
+            {done && `This game is final. Changes here are corrections.${playoffsDrawn ? ' The playoffs are already drawn and will not change.' : ''}`}
           </p>
-          {tied && <Tiebreaker a={a} b={b} draft={draft} change={change} soccer={sport === 'soccer'} />}
+          {tied && !draw && <Tiebreaker a={a} b={b} draft={draft} change={change} soccer={sport === 'soccer'} />}
           {error && <div className="mt-4"><ErrorNotice error={error} onReload={loadLatest} onRetry={live && dirty.current ? () => void flush() : undefined} /></div>}
           {affected ? (
             <div role="alert" className="mt-5 rounded-card border border-danger/50 p-4">
@@ -194,9 +197,9 @@ export function ScoreSheet({ match, data, reload, onClose }: { match: Match; dat
             </div>
           ) : (
             <div className="mt-5 space-y-2">
-              <Button variant="primary" busy={busy && !live} disabled={!winner} className="min-h-14 w-full text-lg"
-                onClick={() => void submit('completed', done ? 'Correction saved' : `Final: ${winnerName} wins`, true)}>
-                {done ? 'Save correction' : winnerName ? `Finish: ${winnerName} wins` : 'Finish game'}
+              <Button variant="primary" busy={busy && !live} disabled={!winner && !draw} className="min-h-14 w-full text-lg"
+                onClick={() => void submit('completed', done ? 'Correction saved' : draw ? 'Final: draw' : `Final: ${winnerName} wins`, true)}>
+                {done ? 'Save correction' : draw ? 'Finish: draw' : winnerName ? `Finish: ${winnerName} wins` : 'Finish game'}
               </Button>
               {done
                 ? <Button className="w-full" onClick={() => void submit('in_progress', 'Game reopened', false)}>Reopen game</Button>

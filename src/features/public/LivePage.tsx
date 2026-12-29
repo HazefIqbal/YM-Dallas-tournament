@@ -6,7 +6,7 @@ import { MatchStatusLabel } from '@/components/Status'
 import { Button, Card, Empty, Loading, Notice } from '@/components/ui'
 import { Updated } from '@/components/Updated'
 import { getFeatured } from '@/lib/api'
-import { teamsById } from '@/lib/format'
+import { byUrgency, teamsById } from '@/lib/format'
 import { useLive } from '@/lib/live'
 
 export function LivePage() {
@@ -23,7 +23,7 @@ export function LivePage() {
       {withMatches.map((d) => {
         const teams = teamsById(d.teams)
         const live = d.matches.filter((m) => m.status === 'in_progress')
-        const next = d.matches.filter((m) => m.status === 'scheduled' && m.teamA && m.teamB).slice(0, 3)
+        const next = d.matches.filter((m) => m.status === 'scheduled' && m.teamA && m.teamB).sort(byUrgency).slice(0, 3)
         const results = d.matches.filter((m) => m.status === 'completed').slice(-3).reverse()
         return (
           <section key={d.tournament.id} className="mt-10">
